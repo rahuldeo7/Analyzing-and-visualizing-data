@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>ChatDS Assistant</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; }
+    #output { white-space: pre-wrap; margin-top: 20px; background: #f4f4f4; padding: 10px; }
+    img { max-width: 100%; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <h1>ChatDS Assistant</h1>
+
+  <h2>1. Upload CSV</h2>
+  <input type="file" id="csvFile" />
+  <button onclick="uploadFile()">Upload</button>
+  <div><strong>Session ID:</strong> <span id="sessionId"></span></div>
+  <div><strong>Columns:</strong> <span id="columns"></span></div>
+
+  <h2>2. Ask Data Science Question</h2>
+  <input type="text" id="prompt" placeholder="e.g., Run regression on sales vs marketing" style="width: 100%;" />
+  <button onclick="sendQuery()">Send</button>
+
+  <h2>3. Generate Plot</h2>
+  <input type="text" id="plotCols" placeholder="e.g., sales" />
+  <button onclick="generatePlot()">Generate</button>
+
+  <div id="output"></div>
+  <img id="plotImage" />
+
+  <script>
+    let sessionId = "";
+
+    async function uploadFile() {
+      const fileInput = document.getElementById("csvFile");
+      const formData = new FormData();
+      formData.append("file", fileInput.files[0]);
+
+      const res = await fetch("/upload/", { method: "POST", body: formData });
+      const data = await res.json();
+      sessionId = data.session_id;
+      document.getElementById("sessionId").innerText = sessionId;
+      document.getElementById("columns").innerText = data.columns.join(", ");
+      document.getElementById("output").innerText = JSON.stringify(data, null, 2);
+    }
+
+    async function sendQuery() {
+      const prompt = document.getElementById("prompt").value;
+      const res = await fetch("/query/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: sessionId, prompt })
+      });
+      const data = await res.json();
+      document.getElementById("output").innerText = data.answer;
+    }
+
+    async function generatePlot() {
+      const cols = document.getElementById("plotCols").value.split(",");
+      const res = await fetch("/visualize/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: sessionId, columns: cols })
+      });
+      const data = await res.json();
+      document.getElementById("plotImage").src = data.image;
+    }
+  </script>
+</body>
+</html>
